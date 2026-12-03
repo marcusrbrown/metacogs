@@ -30,7 +30,7 @@ Renovate was added through `bfra-me/.github/.github/workflows/renovate.yaml` (`v
 
 3. **The first dependency PR needs one more full run.** The run that fires on a Renovate branch push is a dry run (the `push` trigger on non-`main` branches, `:10-11`). The PR opens on the next full run, after that branch's own checks pass.
 
-4. **Keep `Renovate / Renovate` out of required status checks.** The workflow triggers on `push` (non-`main`) and PR `edited` (`:5-11`), not on `opened` or `synchronize`, and it never runs for fork PRs. A fork PR would wait forever on a required check that cannot start. `.github/settings.yml:38-39` requires only `check` and `Fro Bot`.
+4. **Keep `Renovate / Renovate` out of required status checks.** The workflow triggers on `push` (non-`main`) and PR `edited` (`:5-11`), not on `opened` or `synchronize`, and it never runs for fork PRs. A fork PR would wait forever on a required check that cannot start. `.github/settings.yml` requires only `check`, `opencode-v2` and `Fro Bot`.
 
 ## Why This Matters
 
@@ -58,10 +58,11 @@ if: >
   (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
 ```
 
-Required checks in `.github/settings.yml:38-39`:
+Required checks in `.github/settings.yml`:
 
 ```yaml
 - {context: check, integration_id: 15368}
+- {context: opencode-v2, integration_id: 15368}
 - {context: Fro Bot, integration_id: 15368}
 ```
 
