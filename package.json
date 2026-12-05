@@ -28,7 +28,7 @@
   },
   "testedWith": {
     "opencode": "1.19.4",
-    "opencode-v2": "2.2.5"
+    "opencode-v2": "2.4.3"
   },
   "files": [
     "dist",
@@ -67,7 +67,7 @@
     "@changesets/cli": "3.1.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@opencode-ai/plugin": "1.19.6",
-    "@opencode/plugin": "2.2.5",
+    "@opencode/plugin": "2.4.3",
     "@types/bun": "1.4.5",
     "typescript": "7.0.2",
     "zod": "4.6.7"
