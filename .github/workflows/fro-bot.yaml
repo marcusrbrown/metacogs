@@ -341,6 +341,7 @@ jobs:
               || ''
             }}
           opencode-config: ${{ secrets.OPENCODE_CONFIG }}
+          systematic-config: ${{ vars.FRO_BOT_SYSTEMATIC_CONFIG }}
           # branch-pr for the daily schedule and every dispatch (default pass or
           # custom prompt), so the agent's file changes land on a branch
           # instead of being discarded.
