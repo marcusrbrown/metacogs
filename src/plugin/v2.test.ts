@@ -191,8 +191,23 @@ describe('parseSkill', () => {
     expect(parseSkill(skill('name: x\ndescription: Use when y.'), '/d')).toEqual({ name: 'x', description: 'Use when y.', content: '# Body', path: '/d/x/SKILL.md' })
   })
 
+  test('reads CRLF frontmatter, an empty body, and a closing line at the end of the text', () => {
+    const fields = 'name: x\r\ndescription: Use when y.'
+    const expected = { name: 'x', description: 'Use when y.', path: '/d/x/SKILL.md' }
+    expect(parseSkill(`---\r\n${fields}\r\n---\r\n\r\n# Body\r\n`, '/d')).toEqual({ ...expected, content: '# Body' })
+    expect(parseSkill(`---\n${fields}\n---\n`, '/d')).toEqual({ ...expected, content: '' })
+    expect(parseSkill(`---\n${fields}\n---`, '/d')).toEqual({ ...expected, content: '' })
+  })
+
+  test('a line that only starts with --- does not close the block', () => {
+    const fields = 'name: x\ndescription: Use when y.'
+    expect(parseSkill(`---\n${fields}\n---x\nmore: 1\n---\n\n# Body\n`, '/d').content).toBe('# Body')
+  })
+
   test.each([
     ['no frontmatter', '# Body\n'],
+    ['a closing line that only starts with ---', '---\nname: x\ndescription: Use when y.\n---x\n\n# Body\n'],
+    ['a closing line with trailing text', '---\nname: x\ndescription: Use when y.\n--- x\n\n# Body\n'],
     ['no name', skill('description: Use when y.')],
     ['no description', skill('name: x')],
     ['an empty description', skill('name: x\ndescription:')],
