@@ -31,7 +31,7 @@ interface EmbeddedSkill {
 
 /** Splits `---` frontmatter off a skill file. Name and description must be single-line scalars. */
 export function parseSkill(text: string, directory: string): EmbeddedSkill {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text)
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(text)
   if (!match) throw new Error('a skill has no frontmatter')
   const field = (key: string): string => new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(match[1] ?? '')?.[1]?.trim() ?? ''
   const name = field('name')
