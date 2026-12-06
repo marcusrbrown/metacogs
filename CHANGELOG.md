@@ -1,5 +1,11 @@
 # metacogs
 
+## 0.4.2
+
+### Patch Changes
+
+- 2af7c23: The OpenCode v2 adapter now closes a skill's frontmatter only at a `---` line by itself. A line such as `---x` no longer ends the block early.
+
 ## 0.4.1
 
 ### Patch Changes
