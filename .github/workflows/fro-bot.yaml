@@ -222,6 +222,10 @@ jobs:
   fro-bot:
     name: Fro Bot
     runs-on: ubuntu-latest
+    # Backstop only: the action's own `timeout:` below is the deadline that matters,
+    # because it can still drain, cancel, and report. Keep this cap above it so the
+    # action expires first (45-minute agent budget + 15 minutes for setup and teardown).
+    timeout-minutes: 60
     permissions:
       contents: read
     if: >-
@@ -347,4 +351,4 @@ jobs:
           # instead of being discarded.
           output-mode: ${{ ((github.event_name == 'schedule' && github.event.schedule == '30 4 * * *') || github.event_name == 'workflow_dispatch') && 'branch-pr' || '' }}
           prompt: ${{ env.PROMPT }}
-          timeout: 0
+          timeout: '2700000' # 45 minutes
