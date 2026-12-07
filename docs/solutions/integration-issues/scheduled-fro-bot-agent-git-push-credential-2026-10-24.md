@@ -21,7 +21,7 @@ stale_date: 2026-11-16
 
 # Scheduled fro-bot/agent runs need an on-disk git credential to push
 
-> **Superseded by metacogs#107 (2026-11-15).** The workflow now sets `isolate-agent: 'true'` (`.github/workflows/fro-bot.yaml:326`) and keeps `persist-credentials: false` on checkout (`:299`). Under `isolate-agent`, the action sets `gh auth git-credential` as the git credential helper for the agent's sandbox user on schedule and `workflow_dispatch` runs, so `git push` authenticates from the `gh` token and nothing is written to `.git/config` ([fro-bot/agent setup docs](https://github.com/fro-bot/agent/blob/main/docs/wiki/Setup%20and%20Configuration.md)). The action also fails the run before setup if checkout persisted credentials. Do not add a step that writes a credential into the git config.
+> **Superseded by metacogs#107 (2026-11-15).** The workflow now sets `isolate-agent: 'true'` on the `Run Fro Bot` step of `.github/workflows/fro-bot.yaml` and keeps `persist-credentials: false` on the `Checkout repository` step. Under `isolate-agent`, the action sets `gh auth git-credential` as the git credential helper for the agent's sandbox user on schedule and `workflow_dispatch` runs, so `git push` authenticates from the `gh` token and nothing is written to `.git/config` ([fro-bot/agent setup docs](https://github.com/fro-bot/agent/blob/main/docs/wiki/Setup%20and%20Configuration.md)). The action also fails the run before setup if checkout persisted credentials. Do not add a step that writes a credential into the git config.
 
 ## Problem (historical)
 
