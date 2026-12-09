@@ -25,7 +25,7 @@ The eval runner derived the output directory for `pilot.json` and `pair-summary.
 ## Symptoms
 
 - A baseline screen run with `--prereg evals/synthesis/pilot-2/prereg.json` replaced `evals/synthesis/pilot/pilot.json`. The file was restored from git before PR #59 landed.
-- The overwrite was silent. `writePilotTally` (`src/runner/pilot.ts:396-410`) logs a replacement only when the existing file has the same prereg content hash (`src/runner/pilot.ts:399-404`). A pilot whose prereg content differs has a different hash, so its tally starts the file over with no log line (`src/runner/pilot.ts:405-410`).
+- The overwrite was silent. `writePilotTally` (`src/runner/pilot.ts:399-414`) logs a replacement only when the existing file has the same prereg content hash (`src/runner/pilot.ts:402-407`). A pilot whose prereg content differs has a different hash, so its tally starts the file over with no log line (`src/runner/pilot.ts:408-412`).
 - `rejudge`, including `--tally-only`, and `pairs --reconcile` resolved the same directory.
 
 ## What Didn't Work
@@ -34,7 +34,7 @@ The eval runner derived the output directory for `pilot.json` and `pair-summary.
 
 ## Solution
 
-The output directory is now the directory that holds the prereg the run used. `pilotDir` (`src/runner/pilot.ts:378`) and `pilotTallyPath` (`src/runner/pilot.ts:379`) take the repo-relative prereg path that `pilotPreregRel` returns (`src/runner/pilot.ts:368-371`). `pairSummaryPath` (`src/runner/pairs.ts:840`) builds on `pilotDir`.
+The output directory is now the directory that holds the prereg the run used. `pilotDir` (`src/runner/pilot.ts:381`) and `pilotTallyPath` (`src/runner/pilot.ts:382`) take the repo-relative prereg path that `pilotPreregRel` returns (`src/runner/pilot.ts:371-374`). `pairSummaryPath` (`src/runner/pairs.ts:840`) builds on `pilotDir`.
 
 ```ts
 // before (introduced in d4de6e4, replaced in 2a25ae6)
@@ -46,14 +46,14 @@ export const pilotDir = (repoRoot: string, preregRel: string): string => join(re
 
 The current signature uses `preregRel: PreregRel` instead of `string`. `PreregRel` is a branded string produced by `pilotPreregRel`; `pilotDir`, `pilotTallyPath`, `pairSummaryPath` and their writers require it. The path derivation above is unchanged.
 
-- `writePilotTally` (`src/runner/pilot.ts:396`) and `writePairSummary` (`src/runner/pairs.ts:843`) now take `preregRel` after `repoRoot`. The old `writePairSummary` read `summary.method`, so it had no way to know about a second prereg.
+- `writePilotTally` (`src/runner/pilot.ts:399`) and `writePairSummary` (`src/runner/pairs.ts:843`) now take `preregRel` after `repoRoot`. The old `writePairSummary` read `summary.method`, so it had no way to know about a second prereg.
 - All three callers pass the prereg path they already resolved: `eval pilot` (`src/runner/cli.ts:437`), `rejudge` and `rejudge --tally-only` (`src/runner/cli.ts:613`), and `pairs --reconcile` (`src/runner/cli.ts:736`).
 - `pairs --reconcile` gained `--prereg`, resolved with `pilotPreregRel` (`src/runner/cli.ts:726`). It refuses a path outside the repo or one that names no file (`src/runner/cli.ts:727-729`).
 - Defaults are unchanged. The default prereg is `evals/<m>/pilot/prereg.json`, so the tether pilot and synthesis epoch 1 keep their paths (`src/runner/pilot.test.ts:606-612`).
 
 ## Why This Works
 
-A run is enforced against its prereg, and the prereg's location is the one input that already tells two pilots apart. `--prereg` already carried that location to every command that writes output. `pilotPreregRel` rejects paths outside the repo (`src/runner/pilot.ts:368-371`), so a directory derived from its result stays inside the repo. The original output-path fix accepted a plain `string` (`src/runner/pilot.ts:378-396` at that revision); the current branded `PreregRel` makes ordinary typed callers pass the validated result. The brand is a compile-time guard, not an additional runtime path check.
+A run is enforced against its prereg, and the prereg's location is the one input that already tells two pilots apart. `--prereg` already carried that location to every command that writes output. `pilotPreregRel` rejects paths outside the repo (`src/runner/pilot.ts:371-374`), so a directory derived from its result stays inside the repo. The original output-path fix accepted a plain `string` (`src/runner/pilot.ts:378-396` at that revision); the current branded `PreregRel` makes ordinary typed callers pass the validated result. The brand is a compile-time guard, not an additional runtime path check.
 
 The defect is older than the symptom. The hardcoded `pilotDir` and the `--prereg` flag arrived together with the first pilot (#22). From then on, the flag could name another prereg while the writer ignored it. Nothing exercised that until a second pilot prereg existed (#59). `content_dir` came later (#53) and also left the output path alone.
 
