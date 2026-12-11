@@ -124,7 +124,7 @@ export function helperVersionOf(bundle: string): string | null {
 
 /** SKILL.md without its YAML frontmatter. */
 export function skillBodyOf(skillText: string): string {
-  const match = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(skillText)
+  const match = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(skillText)
   return collapse(match ? skillText.slice(match[0].length) : skillText)
 }
 

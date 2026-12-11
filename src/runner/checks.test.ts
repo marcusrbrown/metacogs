@@ -15,6 +15,7 @@ import {
   listRecordFiles,
   type RecordFile,
   runChecks,
+  skillBodyOf,
 } from './checks'
 import { analyzeEvents } from './events'
 
@@ -157,6 +158,36 @@ describe('skill condition on a positive fixture', () => {
   test('stray non-record files fail', () => {
     const r = skill(stream(skillLoad(), helperCall()), [recordFile(), { name: 'notes.txt', content: 'x' }])
     expect(r.failures.map((f) => f.code)).toEqual(['record_unexpected'])
+  })
+})
+
+describe('skillBodyOf', () => {
+  test('strips LF frontmatter', () => {
+    expect(skillBodyOf('---\nname: a\ndescription: d\n---\n\n# Title\n\nBody.\n')).toBe('# Title Body.')
+  })
+
+  test('strips CRLF frontmatter', () => {
+    expect(skillBodyOf('---\r\nname: a\r\ndescription: d\r\n---\r\n\r\n# Title\r\n\r\nBody.\r\n')).toBe('# Title Body.')
+  })
+
+  test('strips frontmatter that closes at end of file with no newline', () => {
+    expect(skillBodyOf('---\nname: a\n---')).toBe('')
+  })
+
+  test('keeps text with no frontmatter', () => {
+    expect(skillBodyOf('# Title\n\nBody.\n')).toBe('# Title Body.')
+  })
+
+  test('a `---x` line inside the frontmatter does not close it', () => {
+    const body = skillBodyOf('---\nname: a\n---x\ndescription: d\n---\n\n# Title\n')
+    expect(body).toBe('# Title')
+    expect(body).not.toContain('x')
+  })
+
+  test('a `----` line inside the frontmatter does not close it', () => {
+    const body = skillBodyOf('---\nname: a\n----\ndescription: d\n---\n\n# Title\n')
+    expect(body).toBe('# Title')
+    expect(body).not.toContain('-')
   })
 })
 
