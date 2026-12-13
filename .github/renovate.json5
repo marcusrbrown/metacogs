@@ -23,11 +23,6 @@
       groupName: 'OpenCode v2',
       semanticCommitType: 'build',
     },
-    {
-      // RENOVATE_BINARY_SOURCE=install makes the built-in bun artifact step call install-tool, which fails there; postUpgradeTasks regenerates bun.lock.
-      matchManagers: ['bun', 'npm'],
-      skipArtifactsUpdate: true,
-    },
   ],
   // `generate` rewrites the helpers that bake in the package version; both commands are on the reusable workflow's allowlist.
   postUpgradeTasks: {
