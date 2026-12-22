@@ -63,7 +63,7 @@ The rule after #58, at `.github/workflows/fro-bot.yaml:49-53`:
 
 The outcome on #57: Fro Bot re-reviewed the rebased head under the new rule, withdrew the finding ("The only `evals/**` change is runner documentation, which is explicitly exempt") and returned PASS.
 
-For contrast, the autoheal write boundary at `.github/workflows/fro-bot.yaml:147-148` keeps `evals/**` under `YOU MUST NEVER CHANGE`. A directory glob is correct there, because that rule is a deny-by-default write scope, not a contract rule.
+For contrast, the autoheal write boundary in `AUTOHEAL_PROMPT` (`.github/workflows/fro-bot.yaml`) keeps `evals/**` under `YOU MUST NEVER CHANGE`. A directory glob is correct there, because that rule is a deny-by-default write scope, not a contract rule.
 
 ## Related
 
