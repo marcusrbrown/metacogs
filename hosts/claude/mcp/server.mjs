@@ -819,8 +819,8 @@ var require_codegen = __commonJS(function(exports) {
       for (const [key, value] of keyValues) {
         if (code.length > 1)
           code.push(",");
-        code.push(key);
-        if (key !== value || this.opts.es5) {
+        (0, code_1.addCodeArg)(code, key);
+        if (typeof key == "string" || key !== value || this.opts.es5) {
           code.push(":");
           (0, code_1.addCodeArg)(code, value);
         }
@@ -1047,7 +1047,7 @@ var require_codegen = __commonJS(function(exports) {
 // node_modules/ajv/dist/compile/util.js
 var require_util = __commonJS(function(exports) {
   Object.defineProperty(exports, "__esModule", { value: true });
-  exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = undefined;
+  exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.emptyObj = exports.nullPrototype = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = undefined;
   var codegen_1 = require_codegen();
   var code_1 = require_code();
   function toHash(arr) {
@@ -1143,13 +1143,13 @@ var require_util = __commonJS(function(exports) {
   exports.mergeEvaluated = {
     props: makeMergeEvaluated({
       mergeNames: (gen, from, to) => gen.if((0, codegen_1._)`${to} !== true && ${from} !== undefined`, () => {
-        gen.if((0, codegen_1._)`${from} === true`, () => gen.assign(to, true), () => gen.assign(to, (0, codegen_1._)`${to} || {}`).code((0, codegen_1._)`Object.assign(${to}, ${from})`));
+        gen.if((0, codegen_1._)`${from} === true`, () => gen.assign(to, true), () => gen.assign(to, (0, codegen_1._)`${to} || ${emptyObj(gen)}`).code((0, codegen_1._)`Object.assign(${to}, ${from})`));
       }),
       mergeToName: (gen, from, to) => gen.if((0, codegen_1._)`${to} !== true`, () => {
         if (from === true) {
           gen.assign(to, true);
         } else {
-          gen.assign(to, (0, codegen_1._)`${to} || {}`);
+          gen.assign(to, (0, codegen_1._)`${to} || ${emptyObj(gen)}`);
           setEvaluated(gen, to, from);
         }
       }),
@@ -1166,7 +1166,7 @@ var require_util = __commonJS(function(exports) {
   function evaluatedPropsToName(gen, ps) {
     if (ps === true)
       return gen.var("props", true);
-    const props = gen.var("props", (0, codegen_1._)`{}`);
+    const props = gen.var("props", emptyObj(gen));
     if (ps !== undefined)
       setEvaluated(gen, props, ps);
     return props;
@@ -1176,6 +1176,12 @@ var require_util = __commonJS(function(exports) {
     Object.keys(ps).forEach((p) => gen.assign((0, codegen_1._)`${props}${(0, codegen_1.getProperty)(p)}`, true));
   }
   exports.setEvaluated = setEvaluated;
+  exports.nullPrototype = Object.create(null);
+  function emptyObj(gen) {
+    const proto = gen.scopeValue("emptyObj", { ref: exports.nullPrototype, code: (0, codegen_1._)`Object.create(null)` });
+    return (0, codegen_1._)`Object.create(${proto})`;
+  }
+  exports.emptyObj = emptyObj;
   var snippets = {};
   function useFunc(gen, f) {
     return gen.scopeValue("func", {
@@ -1492,7 +1498,7 @@ var require_dataType = __commonJS(function(exports) {
       const wrongType = checkDataTypes(types, data, opts.strictNumbers, DataType.Wrong);
       gen.if(wrongType, () => {
         if (coerceTo.length)
-          coerceData(it, types, coerceTo);
+          coerceData(it, coerceTo);
         else
           reportTypeError(it);
       });
@@ -1504,12 +1510,12 @@ var require_dataType = __commonJS(function(exports) {
   function coerceToTypes(types, coerceTypes) {
     return coerceTypes ? types.filter((t) => COERCIBLE.has(t) || coerceTypes === "array" && t === "array") : [];
   }
-  function coerceData(it, types, coerceTo) {
+  function coerceData(it, coerceTo) {
     const { gen, data, opts } = it;
     const dataType = gen.let("dataType", (0, codegen_1._)`typeof ${data}`);
     const coerced = gen.let("coerced", (0, codegen_1._)`undefined`);
     if (opts.coerceTypes === "array") {
-      gen.if((0, codegen_1._)`${dataType} == 'object' && Array.isArray(${data}) && ${data}.length == 1`, () => gen.assign(data, (0, codegen_1._)`${data}[0]`).assign(dataType, (0, codegen_1._)`typeof ${data}`).if(checkDataTypes(types, data, opts.strictNumbers), () => gen.assign(coerced, data)));
+      gen.if((0, codegen_1._)`${dataType} == 'object' && Array.isArray(${data}) && ${data}.length == 1`, () => gen.assign(data, (0, codegen_1._)`${data}[0]`).assign(dataType, (0, codegen_1._)`typeof ${data}`).if(checkDataTypes(coerceTo, data, opts.strictNumbers), () => gen.assign(coerced, data)));
     }
     gen.if((0, codegen_1._)`${coerced} !== undefined`);
     for (const t of coerceTo) {
@@ -1580,15 +1586,21 @@ var require_dataType = __commonJS(function(exports) {
     }
   }
   exports.checkDataType = checkDataType;
-  function checkDataTypes(dataTypes, data, strictNums, correct) {
+  function checkDataTypes(dataTypes, data, strictNums, correct = DataType.Correct) {
     if (dataTypes.length === 1) {
       return checkDataType(dataTypes[0], data, strictNums, correct);
     }
     let cond;
     const types = (0, util_1.toHash)(dataTypes);
+    const isCorrect = correct === DataType.Correct;
     if (types.array && types.object) {
-      const notObj = (0, codegen_1._)`typeof ${data} != "object"`;
-      cond = types.null ? notObj : (0, codegen_1._)`!${data} || ${notObj}`;
+      if (isCorrect) {
+        const isObj = (0, codegen_1._)`typeof ${data} == "object"`;
+        cond = types.null ? isObj : (0, codegen_1._)`${data} && ${isObj}`;
+      } else {
+        const notObj = (0, codegen_1._)`typeof ${data} != "object"`;
+        cond = types.null ? notObj : (0, codegen_1._)`!${data} || ${notObj}`;
+      }
       delete types.null;
       delete types.array;
       delete types.object;
@@ -1597,8 +1609,10 @@ var require_dataType = __commonJS(function(exports) {
     }
     if (types.number)
       delete types.integer;
-    for (const t in types)
-      cond = (0, codegen_1.and)(cond, checkDataType(t, data, strictNums, correct));
+    const combine = isCorrect ? codegen_1.or : codegen_1.and;
+    for (const t in types) {
+      cond = combine(cond, checkDataType(t, data, strictNums, correct));
+    }
     return cond;
   }
   exports.checkDataTypes = checkDataTypes;
@@ -1988,6 +2002,8 @@ var require_subschema = __commonJS(function(exports) {
 
 // node_modules/fast-deep-equal/index.js
 var require_fast_deep_equal = __commonJS(function(exports, module) {
+  var objectPrototype = Object.prototype;
+  var hasOwnProperty = objectPrototype.hasOwnProperty;
   module.exports = function equal(a, b) {
     if (a === b)
       return true;
@@ -2006,16 +2022,16 @@ var require_fast_deep_equal = __commonJS(function(exports, module) {
       }
       if (a.constructor === RegExp)
         return a.source === b.source && a.flags === b.flags;
-      if (a.valueOf !== Object.prototype.valueOf)
+      if (a.valueOf !== objectPrototype.valueOf && typeof a.valueOf == "function" && typeof b.valueOf == "function")
         return a.valueOf() === b.valueOf();
-      if (a.toString !== Object.prototype.toString)
+      if (a.toString !== objectPrototype.toString && typeof a.toString == "function" && typeof b.toString == "function")
         return a.toString() === b.toString();
       keys = Object.keys(a);
       length = keys.length;
       if (length !== Object.keys(b).length)
         return false;
       for (i = length;i-- !== 0; )
-        if (!Object.prototype.hasOwnProperty.call(b, keys[i]))
+        if (!hasOwnProperty.call(b, keys[i]))
           return false;
       for (i = length;i-- !== 0; ) {
         var key = keys[i];
@@ -2049,10 +2065,14 @@ var require_json_schema_traverse = __commonJS(function(exports, module) {
     not: true,
     if: true,
     then: true,
-    else: true
+    else: true,
+    unevaluatedItems: true,
+    unevaluatedProperties: true,
+    contentSchema: true
   };
   traverse.arrayKeywords = {
     items: true,
+    prefixItems: true,
     allOf: true,
     anyOf: true,
     oneOf: true
@@ -2062,7 +2082,8 @@ var require_json_schema_traverse = __commonJS(function(exports, module) {
     definitions: true,
     properties: true,
     patternProperties: true,
-    dependencies: true
+    dependencies: true,
+    dependentSchemas: true
   };
   traverse.skipKeywords = {
     default: true,
@@ -2276,6 +2297,7 @@ var require_validate = __commonJS(function(exports) {
   var keyword_1 = require_keyword();
   var subschema_1 = require_subschema();
   var codegen_1 = require_codegen();
+  var code_1 = require_code();
   var names_1 = require_names();
   var resolve_1 = require_resolve();
   var util_1 = require_util();
@@ -2345,7 +2367,7 @@ var require_validate = __commonJS(function(exports) {
   }
   function funcSourceUrl(schema, opts) {
     const schId = typeof schema == "object" && schema[opts.schemaId];
-    return schId && (opts.code.source || opts.code.process) ? (0, codegen_1._)`/*# sourceURL=${schId} */` : codegen_1.nil;
+    return schId && (opts.code.source || opts.code.process) ? (0, codegen_1._)`/*# sourceURL=${new code_1._Code((0, code_1.safeStringify)(schId).replace(/\*\//g, "*\\/"))} */` : codegen_1.nil;
   }
   function subschemaCode(it, valid) {
     if (isSchemaObj(it)) {
@@ -2892,14 +2914,15 @@ var require_compile = __commonJS(function(exports) {
       }
       if (this.opts.unevaluated) {
         const { props, items } = schemaCxt;
-        validate.evaluated = {
+        const evaluated = evaluatedRecord(gen, {
           props: props instanceof codegen_1.Name ? undefined : props,
           items: items instanceof codegen_1.Name ? undefined : items,
           dynamicProps: props instanceof codegen_1.Name,
           dynamicItems: items instanceof codegen_1.Name
-        };
+        });
+        validate.evaluated = evaluated.ref;
         if (validate.source)
-          validate.source.evaluated = (0, codegen_1.stringify)(validate.evaluated);
+          validate.source.evaluated = evaluated.code;
       }
       sch.validate = validate;
       return sch;
@@ -2914,6 +2937,16 @@ var require_compile = __commonJS(function(exports) {
     }
   }
   exports.compileSchema = compileSchema;
+  function evaluatedRecord(gen, evaluated) {
+    const { props, ...rest } = evaluated;
+    if (typeof props != "object")
+      return { ref: evaluated, code: (0, codegen_1.stringify)(evaluated) };
+    const propsCode = (0, codegen_1._)`Object.assign(${(0, util_1.emptyObj)(gen)}, ${(0, codegen_1.stringify)(props)})`;
+    return {
+      ref: { ...rest, props: Object.assign(Object.create(util_1.nullPrototype), props) },
+      code: (0, codegen_1._)`Object.assign(${(0, codegen_1.stringify)(rest)}, {props: ${propsCode}})`
+    };
+  }
   function resolveRef(root, baseId, ref) {
     var _a;
     ref = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, ref);
@@ -4196,7 +4229,7 @@ var require_uri = __commonJS(function(exports) {
 // node_modules/ajv/dist/core.js
 var require_core = __commonJS(function(exports) {
   Object.defineProperty(exports, "__esModule", { value: true });
-  exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = undefined;
+  exports.not = exports.or = exports.and = exports.ValueScope = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = undefined;
   var validate_1 = require_validate();
   Object.defineProperty(exports, "KeywordCxt", { enumerable: true, get: function() {
     return validate_1.KeywordCxt;
@@ -4220,11 +4253,24 @@ var require_core = __commonJS(function(exports) {
   Object.defineProperty(exports, "CodeGen", { enumerable: true, get: function() {
     return codegen_1.CodeGen;
   } });
+  var codegen_2 = require_codegen();
+  Object.defineProperty(exports, "ValueScope", { enumerable: true, get: function() {
+    return codegen_2.ValueScope;
+  } });
+  Object.defineProperty(exports, "and", { enumerable: true, get: function() {
+    return codegen_2.and;
+  } });
+  Object.defineProperty(exports, "or", { enumerable: true, get: function() {
+    return codegen_2.or;
+  } });
+  Object.defineProperty(exports, "not", { enumerable: true, get: function() {
+    return codegen_2.not;
+  } });
   var validation_error_1 = require_validation_error();
   var ref_error_1 = require_ref_error();
   var rules_1 = require_rules();
   var compile_1 = require_compile();
-  var codegen_2 = require_codegen();
+  var codegen_3 = require_codegen();
   var resolve_1 = require_resolve();
   var dataType_1 = require_dataType();
   var util_1 = require_util();
@@ -4246,6 +4292,7 @@ var require_core = __commonJS(function(exports) {
     "validate$data",
     "func",
     "obj",
+    "emptyObj",
     "Error"
   ]);
   var removedOptions = {
@@ -4310,7 +4357,7 @@ var require_core = __commonJS(function(exports) {
       this._cache = new Map;
       opts = this.opts = { ...opts, ...requiredOptions(opts) };
       const { es5, lines } = this.opts.code;
-      this.scope = new codegen_2.ValueScope({ scope: {}, prefixes: EXT_SCOPE_NAMES, es5, lines });
+      this.scope = new codegen_3.ValueScope({ scope: {}, prefixes: EXT_SCOPE_NAMES, es5, lines });
       this.logger = getLogger(opts.logger);
       const formatOpt = opts.validateFormats;
       opts.validateFormats = false;
@@ -5252,7 +5299,7 @@ var require_uniqueItems = __commonJS(function(exports) {
       function loopN(i, j) {
         const item = gen.name("item");
         const wrongType = (0, dataType_1.checkDataTypes)(itemTypes, item, it.opts.strictNumbers, dataType_1.DataType.Wrong);
-        const indices = gen.const("indices", (0, codegen_1._)`{}`);
+        const indices = gen.const("indices", itemTypes.includes("string") ? (0, util_1.emptyObj)(gen) : (0, codegen_1._)`{}`);
         gen.for((0, codegen_1._)`;${i}--;`, () => {
           gen.let(item, (0, codegen_1._)`${data}[${i}]`);
           gen.if(wrongType, (0, codegen_1._)`continue`);
@@ -5925,7 +5972,7 @@ var require_patternProperties = __commonJS(function(exports) {
       }
       const checkProperties = opts.strictSchema && !opts.allowMatchingProperties && parentSchema.properties;
       const valid = gen.name("valid");
-      if (it.props !== true && !(it.props instanceof codegen_1.Name)) {
+      if (it.opts.unevaluated && it.props !== true && !(it.props instanceof codegen_1.Name)) {
         it.props = (0, util_2.evaluatedPropsToName)(gen, it.props);
       }
       const { props } = it;
@@ -5962,7 +6009,7 @@ var require_patternProperties = __commonJS(function(exports) {
                 dataPropType: util_2.Type.Str
               }, valid);
             }
-            if (it.opts.unevaluated && props !== true) {
+            if (props instanceof codegen_1.Name) {
               gen.assign((0, codegen_1._)`${props}[${key}]`, true);
             } else if (!alwaysValid && !it.allErrors) {
               gen.if((0, codegen_1.not)(valid), () => gen.break());
@@ -6625,7 +6672,7 @@ var require_json_schema_draft_07 = __commonJS(function(exports, module) {
 // node_modules/ajv/dist/ajv.js
 var require_ajv = __commonJS(function(exports, module) {
   Object.defineProperty(exports, "__esModule", { value: true });
-  exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = undefined;
+  exports.MissingRefError = exports.ValidationError = exports.not = exports.or = exports.and = exports.ValueScope = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = undefined;
   var core_1 = require_core();
   var draft7_1 = require_draft7();
   var discriminator_1 = require_discriminator();
@@ -6679,6 +6726,19 @@ var require_ajv = __commonJS(function(exports, module) {
   } });
   Object.defineProperty(exports, "CodeGen", { enumerable: true, get: function() {
     return codegen_1.CodeGen;
+  } });
+  var codegen_2 = require_codegen();
+  Object.defineProperty(exports, "ValueScope", { enumerable: true, get: function() {
+    return codegen_2.ValueScope;
+  } });
+  Object.defineProperty(exports, "and", { enumerable: true, get: function() {
+    return codegen_2.and;
+  } });
+  Object.defineProperty(exports, "or", { enumerable: true, get: function() {
+    return codegen_2.or;
+  } });
+  Object.defineProperty(exports, "not", { enumerable: true, get: function() {
+    return codegen_2.not;
   } });
   var validation_error_1 = require_validation_error();
   Object.defineProperty(exports, "ValidationError", { enumerable: true, get: function() {
